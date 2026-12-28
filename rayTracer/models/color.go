@@ -1,14 +1,16 @@
-package rayTracer
+package models
 
 const (
-	OFFSET_RED   = iota
-	OFFSET_GREEN = iota
-	OFFSET_BLUE  = iota
-	OFFSET_MAX   = iota
+	OFFSET_RED = iota
+	OFFSET_GREEN
+	OFFSET_BLUE
+	OFFSET_MAX
 )
 
 type ColorV struct {
-	Red, Green, Blue float64
+	Red   float64 `json:"Red"`
+	Green float64 `json:"Green"`
+	Blue  float64 `json:"Blue"`
 }
 
 func (c *ColorV) AddEq(c2 ColorV) ColorV {
@@ -18,14 +20,14 @@ func (c *ColorV) AddEq(c2 ColorV) ColorV {
 	return *c
 }
 
-func (c *ColorV) Mul(c2 ColorV) ColorV {
+func (c ColorV) Mul(c2 ColorV) ColorV {
 	return ColorV{c.Red * c2.Red, c.Green * c2.Green, c.Blue * c2.Blue}
 }
 
-func (c *ColorV) Add(c2 ColorV) ColorV {
+func (c ColorV) Add(c2 ColorV) ColorV {
 	return ColorV{c.Red + c2.Red, c.Green + c2.Green, c.Blue + c2.Blue}
 }
 
-func (c *ColorV) MulC(coef float64) ColorV {
+func (c ColorV) MulC(coef float64) ColorV {
 	return ColorV{c.Red * coef, c.Green * coef, c.Blue * coef}
 }

@@ -14,27 +14,20 @@ type Ray struct {
 }
 
 func min16(f float64) uint16 {
-	t := f * 65535
-	if t > 65535 {
+	if f <= 0 {
+		return 0
+	}
+	if f >= 1 {
 		return 65535
 	}
-
-	return uint16(t)
-}
-func min8(f float64) uint8 {
-	t := f * 255
-	if t > 255 {
-		return 255
-	}
-
-	return uint8(t)
+	return uint16(f * 65535)
 }
 func (s *Sphere) hitSphere(r Ray, t float64) (bool, float64) {
 	// Intersection of a ray and a sphere
 	// Check the articles for the rationale
 	// NB : this is probably a naive solution
 	// that could cause precision problems
-	// but that will do it for now. 
+	// but that will do it for now.
 	dist := s.Pos.Sub(Vector{r.Start.X, r.Start.Y, r.Start.Z})
 	B := r.Dir.MulV(dist)
 	D := B*B - dist.MulV(dist) + float64(s.Size*s.Size)
@@ -59,6 +52,115 @@ func (s *Sphere) hitSphere(r Ray, t float64) (bool, float64) {
 	return retvalue, t
 }
 
+func (p *Plane) hitPlane(r Ray, t float64) (bool, float64, Vector) {
+	if p == nil {
+		return false, t, Vector{}
+	}
+	origin := p.Point
+	if p.Pos != (Point{}) {
+		origin = p.Pos
+	} else if len(p.Position) == 3 {
+		origin = Point{p.Position[0], p.Position[1], p.Position[2]}
+	}
+	normal := p.Normal
+	length := math.Sqrt(normal.MulV(normal))
+	if length == 0 {
+		return false, t, normal
+	}
+	normal = normal.MulC(1 / length)
+	denominator := normal.MulV(r.Dir)
+	if math.Abs(denominator) < 1e-9 {
+		return false, t, normal
+	}
+	difference := origin.Sub(Vector{r.Start.X, r.Start.Y, r.Start.Z})
+	distance := difference.MulV(normal) / denominator
+	if distance > 0.1 && distance < t {
+		return true, distance, normal
+	}
+	return false, t, normal
+}
+
+func (poly *Polygon) vertices() []Point {
+	if poly == nil {
+		return nil
+	}
+	if len(poly.Vertices) > 0 {
+		return poly.Vertices
+	}
+	if len(poly.Points) > 0 {
+		return poly.Points
+	}
+	if poly.A != (Point{}) || poly.B != (Point{}) || poly.C != (Point{}) {
+		return []Point{poly.A, poly.B, poly.C}
+	}
+	return nil
+}
+
+func (poly *Polygon) hitPolygon(r Ray, t float64) (bool, float64, Vector) {
+	vertices := poly.vertices()
+	if len(vertices) < 3 {
+		return false, t, Vector{}
+	}
+	a := vertices[0]
+	ab := vertices[1].SubP(a)
+	ac := vertices[2].SubP(a)
+	normal := Vector{
+		ab.Y*ac.Z - ab.Z*ac.Y,
+		ab.Z*ac.X - ab.X*ac.Z,
+		ab.X*ac.Y - ab.Y*ac.X,
+	}
+	if poly.Normal.MulV(poly.Normal) > 0 {
+		normal = poly.Normal
+	}
+	length := math.Sqrt(normal.MulV(normal))
+	if length == 0 {
+		return false, t, normal
+	}
+	normal = normal.MulC(1 / length)
+	denominator := normal.MulV(r.Dir)
+	if math.Abs(denominator) < 1e-9 {
+		return false, t, normal
+	}
+	distance := a.Sub(Vector{r.Start.X, r.Start.Y, r.Start.Z}).MulV(normal) / denominator
+	if distance <= 0.1 || distance >= t {
+		return false, t, normal
+	}
+	hit := r.Start.Add(r.Dir.MulC(distance))
+
+	maxAxis := 0
+	maxAbs := math.Abs(normal.X)
+	if math.Abs(normal.Y) > maxAbs {
+		maxAxis, maxAbs = 1, math.Abs(normal.Y)
+	}
+	if math.Abs(normal.Z) > maxAbs {
+		maxAxis = 2
+	}
+	inside := true
+	for i := 0; i < len(vertices); i++ {
+		j := (i + 1) % len(vertices)
+		var edge, hp Vector
+		switch maxAxis {
+		case 0:
+			edge = Vector{vertices[j].Z - vertices[i].Z, vertices[j].Y - vertices[i].Y, 0}
+			hp = Vector{hit.Z - vertices[i].Z, hit.Y - vertices[i].Y, 0}
+		case 1:
+			edge = Vector{vertices[j].X - vertices[i].X, vertices[j].Z - vertices[i].Z, 0}
+			hp = Vector{hit.X - vertices[i].X, hit.Z - vertices[i].Z, 0}
+		default:
+			edge = Vector{vertices[j].X - vertices[i].X, vertices[j].Y - vertices[i].Y, 0}
+			hp = Vector{hit.X - vertices[i].X, hit.Y - vertices[i].Y, 0}
+		}
+		if edge.X*hp.Y-edge.Y*hp.X < 0 {
+			inside = false
+			break
+		}
+	}
+	if inside {
+		return true, distance, normal
+	}
+	return false, t, normal
+}
+
 func addRay(viewRay Ray, s *Scene) ColorV {
 	output := ColorV{0.0, 0.0, 0.0}
 	coef := 1.0
@@ -66,9 +168,11 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 
 	for coef > 0.0 && level < 10 {
 		// Looking for the closest intersection
-		t := 2000.0
+		t := math.Inf(1)
 		currentSphere := -1
 		currentBlob := -1
+		currentPlane := -1
+		currentPolygon := -1
 
 		for i, b := range s.Blobs {
 			hit := false
@@ -77,6 +181,9 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 			if hit {
 
 				currentBlob = i
+				currentSphere = -1
+				currentPlane = -1
+				currentPolygon = -1
 			}
 		}
 
@@ -87,6 +194,31 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 			if hit {
 
 				currentSphere = i
+				currentBlob = -1
+				currentPlane = -1
+				currentPolygon = -1
+			}
+		}
+
+		for i := range s.Planes {
+			hit, distance, _ := s.Planes[i].hitPlane(viewRay, t)
+			if hit {
+				t = distance
+				currentPlane = i
+				currentSphere = -1
+				currentBlob = -1
+				currentPolygon = -1
+			}
+		}
+
+		for i := range s.Polygons {
+			hit, distance, _ := s.Polygons[i].hitPolygon(viewRay, t)
+			if hit {
+				t = distance
+				currentPolygon = i
+				currentSphere = -1
+				currentBlob = -1
+				currentPlane = -1
 			}
 		}
 
@@ -96,8 +228,7 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 		var normal Vector
 		var currentMat Material
 		if currentBlob != -1 {
-			// ptHitPoint = 
-			print("Blob")
+			// ptHitPoint =
 			normal = s.Blobs[currentBlob].BlobInterpolation(Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z})
 			temp := normal.MulV(normal)
 			if temp == 0.0 {
@@ -119,6 +250,12 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 			temp = math.Pow(temp, -0.5)
 			normal = normal.MulC(temp)
 			currentMat = s.Materials[s.Spheres[currentSphere].Material]
+		} else if currentPlane != -1 {
+			_, _, normal = s.Planes[currentPlane].hitPlane(viewRay, t)
+			currentMat = s.Materials[s.Planes[currentPlane].Material]
+		} else if currentPolygon != -1 {
+			_, _, normal = s.Polygons[currentPolygon].hitPolygon(viewRay, t)
+			currentMat = s.Materials[s.Polygons[currentPolygon].Material]
 		} else {
 			// print("FU")
 			break
@@ -189,6 +326,24 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 				}
 			}
 			if !inShadow {
+				for i := range s.Planes {
+					hit, _, _ := s.Planes[i].hitPlane(lightRay, t)
+					if hit {
+						inShadow = true
+						break
+					}
+				}
+			}
+			if !inShadow {
+				for i := range s.Polygons {
+					hit, _, _ := s.Polygons[i].hitPolygon(lightRay, t)
+					if hit {
+						inShadow = true
+						break
+					}
+				}
+			}
+			if !inShadow {
 				// lambert
 				lambert := lightRay.Dir.MulV(normal) * coef
 				noiseCoef := 0.0
@@ -252,18 +407,17 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 }
 
 func AutoExposure(s *Scene) float64 {
-	// #define ACCUMULATION_SIZE 16
-	ACCUMULATION_SIZE := 16.0
+	const accumulationSize = 16.0
 	exposure := -1.0
-	accufacteur := math.Max(float64(s.Image.Width), float64(s.Image.Height))
+	scale := math.Max(float64(s.Image.Width), float64(s.Image.Height))
 
-	accufacteur = accufacteur / ACCUMULATION_SIZE
+	scale /= accumulationSize
 
 	mediumPoint := 0.0
-	mediumPointWeight := 1.0 / (ACCUMULATION_SIZE * ACCUMULATION_SIZE)
-	for y := 0; float64(y) < ACCUMULATION_SIZE; y++ {
-		for x := 0; float64(x) < ACCUMULATION_SIZE; x++ {
-			viewRay := Ray{Point{float64(x) * accufacteur, float64(y) * accufacteur, -1000.0}, Vector{0.0, 0.0, 1.0}}
+	mediumPointWeight := 1.0 / (accumulationSize * accumulationSize)
+	for y := 0; float64(y) < accumulationSize; y++ {
+		for x := 0; float64(x) < accumulationSize; x++ {
+			viewRay := Ray{Point{float64(x) * scale, float64(y) * scale, -1000}, Vector{0, 0, 1}}
 			currentColor := addRay(viewRay, s)
 			luminance := 0.2126*currentColor.Red + 0.715160*currentColor.Green + 0.072169*currentColor.Blue
 			mediumPoint = mediumPoint + mediumPointWeight*(luminance*luminance)
@@ -302,12 +456,8 @@ func DrawWorker(s *Scene, img *image.RGBA64, rect chan image.Rectangle, quit cha
 						output.AddEq(temp.MulC(sampleRatio))
 					}
 				}
-				c := color.RGBA{min8(output.Red), min8(output.Green), min8(output.Blue), uint8(255)}
-				// c := color.RGBA64{min16(output.Red), min16(output.Green), min16(output.Blue), uint16(65535)}
-
+				c := color.RGBA64{min16(output.Red), min16(output.Green), min16(output.Blue), 65535}
 				img.Set(x, y, c)
-				// img.SetRGBA64(x, y, c)
-
 			}
 		}
 	}
@@ -318,14 +468,10 @@ func Draw(s *Scene) *image.RGBA64 {
 	rect := image.Rect(0, 0, s.Image.Width, s.Image.Height)
 	img := image.NewRGBA64(rect)
 	N := runtime.NumCPU()
-	runtime.GOMAXPROCS(N)
-	// N := 4
 	rChan := make(chan image.Rectangle)
 	qChan := make(chan int, N)
-	// Scanning 
 	s.CM.Exposure = 3.0
 	s.Exposure = AutoExposure(s)
-	// s.CM.Exposure = s.Exposure
 
 	fmt.Println("Running on ", N, " cores!")
 	for i := 0; i < N; i++ {
