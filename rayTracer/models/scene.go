@@ -6,14 +6,17 @@ import (
 )
 
 type Material struct {
-	Diffuse    []float64 `json:"Diffuse,omitempty"`
-	Diffuse2   []float64 `json:"Diffuse2,omitempty"`
-	Color      ColorV    `json:"Color,omitempty"`
-	Reflection float64   `json:"Reflection"`
-	Specular   []float64 `json:"Specular,omitempty"`
-	Power      float64   `json:"Power"`
-	Bump       float64   `json:"Bump"`
-	Type       string    `json:"Type,omitempty"`
+	Diffuse         []float64 `json:"Diffuse,omitempty"`
+	Diffuse2        []float64 `json:"Diffuse2,omitempty"`
+	Color           ColorV    `json:"Color,omitempty"`
+	Reflection      float64   `json:"Reflection"`
+	Transparency    float64   `json:"Transparency,omitempty"`
+	RefractiveIndex float64   `json:"RefractiveIndex,omitempty"`
+	Specular        []float64 `json:"Specular,omitempty"`
+	Power           float64   `json:"Power"`
+	Bump            float64   `json:"Bump"`
+	Type            string    `json:"Type,omitempty"`
+	CheckerSize     float64   `json:"CheckerSize,omitempty"`
 }
 
 func (m *Material) UnmarshalJSON(data []byte) error {

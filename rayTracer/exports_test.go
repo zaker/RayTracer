@@ -280,6 +280,7 @@ func TestBundledScenesLoad(t *testing.T) {
 		{"sceneB.json", ""},
 		{"sceneX.json", ""},
 		{"sceneStorm.json", ""},
+		{"sceneChessboard.json", ""},
 	}
 	for _, test := range tests {
 		t.Run(test.filename, func(t *testing.T) {
@@ -363,7 +364,18 @@ func TestSceneValidate(t *testing.T) {
 		{"empty name", "Name", func(s *Scene) { s.Name = " " }},
 		{"invalid image size", "Image dimensions", func(s *Scene) { s.Image.Width = 0 }},
 		{"invalid reflection", "Reflection", func(s *Scene) { s.Materials[0].Reflection = 1.1 }},
+		{"negative transparency", "Transparency", func(s *Scene) { s.Materials[0].Transparency = -0.1 }},
+		{"nonfinite transparency", "Transparency", func(s *Scene) { s.Materials[0].Transparency = math.NaN() }},
+		{"excess transparency", "Transparency", func(s *Scene) { s.Materials[0].Transparency = 1.1 }},
+		{"invalid refractive index", "RefractiveIndex", func(s *Scene) { s.Materials[0].RefractiveIndex = 0.5 }},
+		{"nonfinite refractive index", "RefractiveIndex", func(s *Scene) { s.Materials[0].RefractiveIndex = math.Inf(1) }},
 		{"unsupported material", "Type", func(s *Scene) { s.Materials[0].Type = "unknown" }},
+		{"invalid checker size", "CheckerSize", func(s *Scene) { s.Materials[0].Type = "checker" }},
+		{"missing checker color", "Diffuse2", func(s *Scene) {
+			s.Materials[0].Type = "checker"
+			s.Materials[0].CheckerSize = 10
+			s.Materials[0].Diffuse2 = nil
+		}},
 		{"missing material color", "Diffuse", func(s *Scene) { s.Materials[0].Diffuse = []float64{0.1, 0.2} }},
 		{"invalid material index", "Material", func(s *Scene) { s.Spheres[0].Material = 1 }},
 		{"nonpositive sphere size", "Size", func(s *Scene) { s.Spheres[0].Size = 0 }},

@@ -14,14 +14,17 @@ import (
 )
 
 type Material struct {
-	Diffuse    []float64 `json:"Diffuse,omitempty"`
-	Diffuse2   []float64 `json:"Diffuse2,omitempty"`
-	Color      ColorV    `json:"Color,omitempty"`
-	Reflection float64   `json:"Reflection"`
-	Specular   []float64 `json:"Specular,omitempty"`
-	Power      float64   `json:"Power"`
-	Bump       float64   `json:"Bump"`
-	Type       string    `json:"Type,omitempty"`
+	Diffuse         []float64 `json:"Diffuse,omitempty"`
+	Diffuse2        []float64 `json:"Diffuse2,omitempty"`
+	Color           ColorV    `json:"Color,omitempty"`
+	Reflection      float64   `json:"Reflection"`
+	Transparency    float64   `json:"Transparency,omitempty"`
+	RefractiveIndex float64   `json:"RefractiveIndex,omitempty"`
+	Specular        []float64 `json:"Specular,omitempty"`
+	Power           float64   `json:"Power"`
+	Bump            float64   `json:"Bump"`
+	Type            string    `json:"Type,omitempty"`
+	CheckerSize     float64   `json:"CheckerSize,omitempty"`
 }
 
 func (m *Material) UnmarshalJSON(data []byte) error {
@@ -132,12 +135,18 @@ func (s *Scene) Validate() error {
 	for i, material := range s.Materials {
 		field := fmt.Sprintf("Materials[%d]", i)
 		switch material.Type {
-		case "", "gouraud", "turbulence", "marble":
+		case "", "gouraud", "turbulence", "marble", "checker":
 		default:
 			return fmt.Errorf("%s.Type has unsupported value %q", field, material.Type)
 		}
 		if !isFinite(material.Reflection) || material.Reflection < 0 || material.Reflection > 1 {
 			return fmt.Errorf("%s.Reflection must be between 0 and 1", field)
+		}
+		if !isFinite(material.Transparency) || material.Transparency < 0 || material.Transparency > 1 {
+			return fmt.Errorf("%s.Transparency must be between 0 and 1", field)
+		}
+		if !isFinite(material.RefractiveIndex) || (material.RefractiveIndex != 0 && material.RefractiveIndex < 1) {
+			return fmt.Errorf("%s.RefractiveIndex must be zero (unset) or at least 1", field)
 		}
 		if !isFinite(material.Power) || material.Power < 0 {
 			return fmt.Errorf("%s.Power must be finite and non-negative", field)
@@ -154,7 +163,7 @@ func (s *Scene) Validate() error {
 				return err
 			}
 		}
-		if material.Type == "turbulence" || material.Type == "marble" {
+		if material.Type == "turbulence" || material.Type == "marble" || material.Type == "checker" {
 			for name, values := range map[string][]float64{
 				"Diffuse":  material.Diffuse,
 				"Diffuse2": material.Diffuse2,
@@ -162,6 +171,9 @@ func (s *Scene) Validate() error {
 				if err := validateRGB(field+"."+name, values, true); err != nil {
 					return err
 				}
+			}
+			if material.Type == "checker" && (!isFinite(material.CheckerSize) || material.CheckerSize <= 0) {
+				return fmt.Errorf("%s.CheckerSize must be finite and positive", field)
 			}
 		}
 		if len(s.Lights) > 0 {

@@ -161,10 +161,32 @@ func (poly *Polygon) hitPolygon(r Ray, t float64) (bool, float64, Vector) {
 	return false, t, normal
 }
 
+func refract(direction, normal Vector, index float64) (Vector, bool) {
+	if index == 0 {
+		index = 1
+	}
+	cosine := -direction.MulV(normal)
+	ratio := 1 / index
+	if cosine < 0 {
+		normal = normal.MulC(-1)
+		cosine = -cosine
+		ratio = index
+	}
+	parallel := direction.AddV(normal.MulC(cosine)).MulC(ratio)
+	sinSquared := parallel.MulV(parallel)
+	if sinSquared > 1 {
+		return Vector{}, false
+	}
+	return parallel.Sub(normal.MulC(math.Sqrt(1 - sinSquared))), true
+}
+
 func addRay(viewRay Ray, s *Scene) ColorV {
+	return addRayFromDepth(viewRay, s, 0)
+}
+
+func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
 	output := ColorV{0.0, 0.0, 0.0}
 	coef := 1.0
-	level := 0
 
 	for coef > 0.0 && level < 10 {
 		// Looking for the closest intersection
@@ -315,39 +337,46 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 			fLightProjection = temp * fLightProjection
 
 			// computation of the shadows
-			inShadow := false
-			t = lightDist
+			lightTransmission := 1.0
+			t = math.Sqrt(lightDist)
 			for i := range s.Spheres {
-				hit := false
-				hit, t = s.Spheres[i].hitSphere(lightRay, t)
+				hit, _ := s.Spheres[i].hitSphere(lightRay, t)
 				if hit {
-					inShadow = true
-					break
+					lightTransmission *= s.Materials[s.Spheres[i].Material].Transparency
 				}
 			}
-			if !inShadow {
+			if lightTransmission > 0 {
 				for i := range s.Planes {
 					hit, _, _ := s.Planes[i].hitPlane(lightRay, t)
 					if hit {
-						inShadow = true
-						break
+						lightTransmission *= s.Materials[s.Planes[i].Material].Transparency
 					}
 				}
 			}
-			if !inShadow {
+			if lightTransmission > 0 {
 				for i := range s.Polygons {
 					hit, _, _ := s.Polygons[i].hitPolygon(lightRay, t)
 					if hit {
-						inShadow = true
-						break
+						lightTransmission *= s.Materials[s.Polygons[i].Material].Transparency
 					}
 				}
 			}
-			if !inShadow {
+			if lightTransmission > 0 {
 				// lambert
-				lambert := lightRay.Dir.MulV(normal) * coef
+				lambert := lightRay.Dir.MulV(normal) * coef * lightTransmission * (1 - currentMat.Transparency)
 				noiseCoef := 0.0
 				switch currentMat.Type {
+				case "checker":
+					diffuse := currentMat.Diffuse
+					x := math.Floor(ptHitPoint.X / currentMat.CheckerSize)
+					z := math.Floor(ptHitPoint.Z / currentMat.CheckerSize)
+					if math.Mod(x+z, 2) != 0 {
+						diffuse = currentMat.Diffuse2
+					}
+					output.Red += lambert * currentLight.Color.Red * diffuse[0]
+					output.Green += lambert * currentLight.Color.Green * diffuse[1]
+					output.Blue += lambert * currentLight.Color.Blue * diffuse[2]
+
 				case "turbulence":
 
 					for level := 1.0; level < 10.0; level++ {
@@ -383,7 +412,7 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 				temp = blinnDir.MulV(blinnDir)
 				if temp != 0.0 {
 					blinn := math.Pow(temp, -0.5) * math.Max(fLightProjection-fViewProjection, 0.0)
-					blinn = coef * math.Pow(blinn, currentMat.Power)
+					blinn = coef * lightTransmission * math.Pow(blinn, currentMat.Power)
 					output.Red += blinn * currentMat.Specular[0] * currentLight.Intensity[0]
 					output.Green += blinn * currentMat.Specular[1] * currentLight.Intensity[1]
 					output.Blue += blinn * currentMat.Specular[2] * currentLight.Intensity[2]
@@ -391,15 +420,27 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 			}
 		}
 
+		reflection := currentMat.Reflection
+		if currentMat.Transparency > 0 && reflection < 1 {
+			direction, ok := refract(viewRay.Dir, normal, currentMat.RefractiveIndex)
+			if ok {
+				transmitted := Ray{Start: Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z}, Dir: direction}
+				weight := coef * currentMat.Transparency * (1 - reflection)
+				output.AddEq(addRayFromDepth(transmitted, s, level+1).MulC(weight))
+			} else {
+				reflection += currentMat.Transparency * (1 - reflection)
+			}
+		}
+
 		// We iterate on the next reflection
-		coef *= currentMat.Reflection
+		coef *= reflection
 		reflect := 2.0 * viewRay.Dir.MulV(normal)
 		viewRay.Start = Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z}
 		viewRay.Dir = viewRay.Dir.Sub(normal.MulC(reflect))
 
 		level++
 	}
-	if coef > 0.0 {
+	if coef > 0.0 && level < 10 {
 		output.AddEq(s.CM.ReadRay(viewRay).MulC(coef))
 		// println("coef")
 	}

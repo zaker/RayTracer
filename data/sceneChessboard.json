@@ -1,0 +1,68 @@
+{
+  "Name": "ChessboardRefracted",
+  "Image": { "Width": 640, "Height": 480 },
+  "Materials": [
+    {
+      "Type": "checker",
+      "CheckerSize": 64,
+      "Diffuse": [0.85, 0.82, 0.75],
+      "Diffuse2": [0.04, 0.055, 0.075],
+      "Reflection": 0.08,
+      "Specular": [0.12, 0.12, 0.12],
+      "Power": 50
+    },
+    {
+      "Diffuse": [0.8, 0.045, 0.035],
+      "Reflection": 0.18,
+      "Specular": [0.85, 0.85, 0.85],
+      "Power": 70
+    },
+    {
+      "Diffuse": [0.035, 0.2, 0.8],
+      "Reflection": 0.3,
+      "Specular": [0.8, 0.8, 0.8],
+      "Power": 90
+    },
+    {
+      "Diffuse": [0.95, 0.56, 0.06],
+      "Reflection": 0.12,
+      "Transparency": 0.88,
+      "RefractiveIndex": 1.5,
+      "Specular": [0.8, 0.8, 0.8],
+      "Power": 50
+    },
+    {
+      "Diffuse": [0, 0, 0],
+      "Reflection": 0.92,
+      "Specular": [0.08, 0.08, 0.08],
+      "Power": 100
+    }
+  ],
+  "Planes": [
+    {
+      "Position": [0, 410, 0],
+      "Normal": [0, -1, -0.6],
+      "Material": 0
+    }
+  ],
+  "Spheres": [
+    { "Center": [180, 322.54, 0], "Size": 75, "Material": 1 },
+    { "Center": [330, 249.86, 160], "Size": 55, "Material": 2 },
+    { "Center": [90, 257.68, 180], "Size": 38, "Material": 3 }
+  ],
+  "Polygons": [
+    {
+      "Vertices": [
+        [470, 80, 250],
+        [625, 154.4, 126],
+        [625, 334.4, 126],
+        [470, 260, 250]
+      ],
+      "Material": 4
+    }
+  ],
+  "Lights": [
+    { "Position": [40, -150, -500], "Intensity": [1.4, 1.35, 1.25] },
+    { "Position": [550, 80, -400], "Intensity": [0.45, 0.5, 0.65] }
+  ]
+}
