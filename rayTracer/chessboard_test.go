@@ -17,9 +17,9 @@ func TestCheckerColorsAcrossTileBoundaries(t *testing.T) {
 			Diffuse2:    []float64{0, 1, 0},
 			Specular:    []float64{0, 0, 0},
 		}},
-		Planes: []Plane{{Pos: Point{0, 0, 1}, Normal: Vector{0, 0, -1}}},
+		Planes: []Plane{{Pos: Point{X: 0, Y: 0, Z: 1}, Normal: Vector{X: 0, Y: 0, Z: -1}}},
 		Lights: []Light{{
-			Pos: Point{0, 0, -1000}, Color: ColorV{1, 1, 1}, Intensity: []float64{1, 1, 1},
+			Pos: Point{X: 0, Y: 0, Z: -1000}, Color: ColorV{Red: 1, Green: 1, Blue: 1}, Intensity: []float64{1, 1, 1},
 		}},
 	}
 	for _, test := range []struct {
@@ -31,7 +31,7 @@ func TestCheckerColorsAcrossTileBoundaries(t *testing.T) {
 		{-1, false},
 		{-11, true},
 	} {
-		got := addRay(Ray{Start: Point{test.x, 0, -5}, Dir: Vector{0, 0, 1}}, scene)
+		got := addRay(Ray{Start: Point{X: test.x, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}, scene)
 		if test.wantRed && (got.Red <= 0 || got.Green != 0) ||
 			!test.wantRed && (got.Green <= 0 || got.Red != 0) {
 			t.Errorf("checker at x=%v = %+v, wantRed=%v", test.x, got, test.wantRed)
@@ -40,14 +40,14 @@ func TestCheckerColorsAcrossTileBoundaries(t *testing.T) {
 }
 
 func TestRefraction(t *testing.T) {
-	direction := Vector{0.5, 0, math.Sqrt(0.75)}
+	direction := Vector{X: 0.5, Y: 0, Z: math.Sqrt(0.75)}
 	for _, test := range []struct {
 		name   string
 		normal Vector
 		wantX  float64
 	}{
-		{"entering glass", Vector{0, 0, -1}, 1.0 / 3},
-		{"leaving glass", Vector{0, 0, 1}, 0.75},
+		{"entering glass", Vector{X: 0, Y: 0, Z: -1}, 1.0 / 3},
+		{"leaving glass", Vector{X: 0, Y: 0, Z: 1}, 0.75},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got, ok := refract(direction, test.normal, 1.5)
@@ -57,7 +57,7 @@ func TestRefraction(t *testing.T) {
 			}
 		})
 	}
-	if _, ok := refract(Vector{0.9, 0, math.Sqrt(0.19)}, Vector{0, 0, 1}, 1.5); ok {
+	if _, ok := refract(Vector{X: 0.9, Y: 0, Z: math.Sqrt(0.19)}, Vector{X: 0, Y: 0, Z: 1}, 1.5); ok {
 		t.Fatal("expected total internal reflection")
 	}
 }
@@ -70,7 +70,7 @@ func TestTotalInternalReflectionDoesNotLeakBackground(t *testing.T) {
 		Spheres:   []Sphere{{Size: 1}},
 		CM:        CubeMap{L: face, R: face, U: face, D: face, B: face, F: face, Exposure: 1},
 	}
-	got := addRay(Ray{Start: Point{0, 0, 0.9}, Dir: Vector{1, 0, 0}}, scene)
+	got := addRay(Ray{Start: Point{X: 0, Y: 0, Z: 0.9}, Dir: Vector{X: 1, Y: 0, Z: 0}}, scene)
 	if !colorsNear(got, ColorV{}) {
 		t.Fatalf("trapped ray leaked background light: %+v", got)
 	}
@@ -84,7 +84,7 @@ func TestTransparentSphereTransmitsBackground(t *testing.T) {
 		Spheres:   []Sphere{{Size: 1}},
 		CM:        CubeMap{B: face, Exposure: 1},
 	}
-	ray := Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	for _, test := range []struct {
 		transparency float64
 		want         float64
@@ -104,16 +104,16 @@ func TestTransparentSphereTransmitsBackground(t *testing.T) {
 func TestTransparentSphereLetsLightThrough(t *testing.T) {
 	scene := &Scene{
 		Materials: []Material{
-			{Color: ColorV{1, 1, 1}, Specular: []float64{0, 0, 0}},
+			{Color: ColorV{Red: 1, Green: 1, Blue: 1}, Specular: []float64{0, 0, 0}},
 			{Transparency: 0.5, Specular: []float64{0, 0, 0}},
 		},
-		Planes:  []Plane{{Pos: Point{0, 0, 1}, Normal: Vector{0, 0, -1}}},
-		Spheres: []Sphere{{Pos: Point{0, 0, -5}, Size: 1, Material: 1}},
+		Planes:  []Plane{{Pos: Point{X: 0, Y: 0, Z: 1}, Normal: Vector{X: 0, Y: 0, Z: -1}}},
+		Spheres: []Sphere{{Pos: Point{X: 0, Y: 0, Z: -5}, Size: 1, Material: 1}},
 		Lights: []Light{{
-			Pos: Point{0, 0, -10}, Color: ColorV{1, 1, 1}, Intensity: []float64{1, 1, 1},
+			Pos: Point{X: 0, Y: 0, Z: -10}, Color: ColorV{Red: 1, Green: 1, Blue: 1}, Intensity: []float64{1, 1, 1},
 		}},
 	}
-	ray := Ray{Start: Point{0, 0, -2}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 0, Y: 0, Z: -2}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	for _, test := range []struct {
 		transparency float64
 		want         float64
@@ -142,7 +142,7 @@ func TestChessboardSceneHasTransparentSphere(t *testing.T) {
 	if scene.Materials[sphere.Material].RefractiveIndex != 1.5 {
 		t.Fatal("golden sphere does not use a glass refractive index")
 	}
-	ray := Ray{Start: Point{90, 258, -2000}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 90, Y: 258, Z: -2000}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	transparent := addRay(ray, scene)
 	scene.Materials[sphere.Material].Transparency = 0
 	opaque := addRay(ray, scene)
@@ -156,7 +156,7 @@ func TestChessboardSceneRefractionChangesImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ray := Ray{Start: Point{75, 250, -2000}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 75, Y: 250, Z: -2000}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	glass := addRay(ray, scene)
 	scene.Materials[scene.Spheres[2].Material].RefractiveIndex = 1
 	straight := addRay(ray, scene)
@@ -172,7 +172,7 @@ func TestChessboardSceneMirror(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ray := Ray{Start: Point{520, 210, -2000}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 520, Y: 210, Z: -2000}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	if hit, _, _ := scene.Polygons[0].hitPolygon(ray, math.Inf(1)); !hit {
 		t.Fatal("ray aimed at mirror missed the polygon")
 	}
@@ -192,13 +192,13 @@ func TestObjectBehindLightDoesNotShadowChecker(t *testing.T) {
 			Diffuse: []float64{1, 1, 1}, Diffuse2: []float64{1, 1, 1},
 			Specular: []float64{0, 0, 0},
 		}},
-		Planes:  []Plane{{Pos: Point{0, 0, 1}, Normal: Vector{0, 0, -1}}},
-		Spheres: []Sphere{{Pos: Point{0, 0, -20}, Size: 2}},
+		Planes:  []Plane{{Pos: Point{X: 0, Y: 0, Z: 1}, Normal: Vector{X: 0, Y: 0, Z: -1}}},
+		Spheres: []Sphere{{Pos: Point{X: 0, Y: 0, Z: -20}, Size: 2}},
 		Lights: []Light{{
-			Pos: Point{0, 0, -10}, Color: ColorV{1, 1, 1}, Intensity: []float64{1, 1, 1},
+			Pos: Point{X: 0, Y: 0, Z: -10}, Color: ColorV{Red: 1, Green: 1, Blue: 1}, Intensity: []float64{1, 1, 1},
 		}},
 	}
-	got := addRay(Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}}, scene)
+	got := addRay(Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}, scene)
 	if got.Red < 0.9 {
 		t.Fatalf("sphere behind light shadowed the floor: %+v", got)
 	}

@@ -13,23 +13,23 @@ import (
 )
 
 func TestPointAndVectorOperations(t *testing.T) {
-	point := Point{1, 2, 3}
-	vector := Vector{4, 5, 6}
+	point := Point{X: 1, Y: 2, Z: 3}
+	vector := Vector{X: 4, Y: 5, Z: 6}
 
 	tests := []struct {
 		name string
 		got  Vector
 		want Vector
 	}{
-		{"point add vector", point.Add(vector), Vector{5, 7, 9}},
-		{"point subtract vector", point.Sub(vector), Vector{-3, -3, -3}},
-		{"add points", point.AddP(Point{3, 2, 1}), Vector{4, 4, 4}},
-		{"subtract points", point.SubP(Point{3, 2, 1}), Vector{-2, 0, 2}},
-		{"vector add", vector.AddV(Vector{1, 2, 3}), Vector{5, 7, 9}},
-		{"vector add points", vector.AddP(Point{1, 2, 3}, Point{4, 5, 6}), Vector{5, 7, 9}},
-		{"vector subtract points", vector.SubP(Point{4, 5, 6}, Point{1, 2, 3}), Vector{3, 3, 3}},
-		{"vector multiply", vector.MulC(2), Vector{8, 10, 12}},
-		{"vector subtract", vector.Sub(Vector{1, 2, 3}), Vector{3, 3, 3}},
+		{"point add vector", point.Add(vector), Vector{X: 5, Y: 7, Z: 9}},
+		{"point subtract vector", point.Sub(vector), Vector{X: -3, Y: -3, Z: -3}},
+		{"add points", point.AddP(Point{X: 3, Y: 2, Z: 1}), Vector{X: 4, Y: 4, Z: 4}},
+		{"subtract points", point.SubP(Point{X: 3, Y: 2, Z: 1}), Vector{X: -2, Y: 0, Z: 2}},
+		{"vector add", vector.AddV(Vector{X: 1, Y: 2, Z: 3}), Vector{X: 5, Y: 7, Z: 9}},
+		{"vector add points", vector.AddP(Point{X: 1, Y: 2, Z: 3}, Point{X: 4, Y: 5, Z: 6}), Vector{X: 5, Y: 7, Z: 9}},
+		{"vector subtract points", vector.SubP(Point{X: 4, Y: 5, Z: 6}, Point{X: 1, Y: 2, Z: 3}), Vector{X: 3, Y: 3, Z: 3}},
+		{"vector multiply", vector.MulC(2), Vector{X: 8, Y: 10, Z: 12}},
+		{"vector subtract", vector.Sub(Vector{X: 1, Y: 2, Z: 3}), Vector{X: 3, Y: 3, Z: 3}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -40,10 +40,10 @@ func TestPointAndVectorOperations(t *testing.T) {
 	}
 
 	mutated := vector
-	if got := mutated.AddEq(Vector{1, 2, 3}); got != (Vector{5, 7, 9}) || mutated != got {
+	if got := mutated.AddEq(Vector{X: 1, Y: 2, Z: 3}); got != (Vector{X: 5, Y: 7, Z: 9}) || mutated != got {
 		t.Fatalf("AddEq returned %+v and left receiver %+v", got, mutated)
 	}
-	if got := vector.MulV(Vector{1, 2, 3}); got != 32 {
+	if got := vector.MulV(Vector{X: 1, Y: 2, Z: 3}); got != 32 {
 		t.Fatalf("MulV() = %v, want 32", got)
 	}
 	if got, want := point.String(), "(1.000000, 2.000000, 3.000000)"; got != want {
@@ -57,7 +57,7 @@ func TestPointJSONForms(t *testing.T) {
 		if err := json.Unmarshal([]byte(input), &point); err != nil {
 			t.Fatalf("Unmarshal(%s) error = %v", input, err)
 		}
-		if point != (Point{1, 2, 3}) {
+		if point != (Point{X: 1, Y: 2, Z: 3}) {
 			t.Errorf("Unmarshal(%s) = %+v, want (1, 2, 3)", input, point)
 		}
 	}
@@ -70,17 +70,17 @@ func TestPointJSONForms(t *testing.T) {
 }
 
 func TestColorOperations(t *testing.T) {
-	color := ColorV{0.1, 0.2, 0.3}
-	if got := color.Add(ColorV{0.4, 0.5, 0.6}); !colorsNear(got, ColorV{0.5, 0.7, 0.9}) {
+	color := ColorV{Red: 0.1, Green: 0.2, Blue: 0.3}
+	if got := color.Add(ColorV{Red: 0.4, Green: 0.5, Blue: 0.6}); !colorsNear(got, ColorV{Red: 0.5, Green: 0.7, Blue: 0.9}) {
 		t.Fatalf("Add() = %+v, want approximately {0.5, 0.7, 0.9}", got)
 	}
-	if got := color.Mul(ColorV{2, 3, 4}); !colorsNear(got, ColorV{0.2, 0.6, 1.2}) {
+	if got := color.Mul(ColorV{Red: 2, Green: 3, Blue: 4}); !colorsNear(got, ColorV{Red: 0.2, Green: 0.6, Blue: 1.2}) {
 		t.Fatalf("Mul() = %+v, want approximately {0.2, 0.6, 1.2}", got)
 	}
-	if got := color.MulC(2); !colorsNear(got, ColorV{0.2, 0.4, 0.6}) {
+	if got := color.MulC(2); !colorsNear(got, ColorV{Red: 0.2, Green: 0.4, Blue: 0.6}) {
 		t.Fatalf("MulC() = %+v, want approximately {0.2, 0.4, 0.6}", got)
 	}
-	if got := color.AddEq(ColorV{0.4, 0.5, 0.6}); !colorsNear(got, ColorV{0.5, 0.7, 0.9}) || color != got {
+	if got := color.AddEq(ColorV{Red: 0.4, Green: 0.5, Blue: 0.6}); !colorsNear(got, ColorV{Red: 0.5, Green: 0.7, Blue: 0.9}) || color != got {
 		t.Fatalf("AddEq returned %+v and left receiver %+v", got, color)
 	}
 }
@@ -114,12 +114,12 @@ func TestCubeMapInitAndReadRay(t *testing.T) {
 		color color.RGBA64
 	}
 	faces := []face{
-		{"left", 0, 1, Vector{-1, 0, 0}, color.RGBA64{10000, 20000, 30000, 65535}},
-		{"right", 2, 1, Vector{1, 0, 0}, color.RGBA64{20000, 30000, 40000, 65535}},
-		{"up", 1, 0, Vector{0, -1, 0}, color.RGBA64{30000, 40000, 50000, 65535}},
-		{"down", 1, 2, Vector{0, 1, 0}, color.RGBA64{40000, 50000, 60000, 65535}},
-		{"back", 3, 1, Vector{0, 0, 1}, color.RGBA64{50000, 55000, 60000, 65535}},
-		{"front", 1, 1, Vector{0, 0, -1}, color.RGBA64{60000, 61000, 62000, 65535}},
+		{"left", 0, 1, Vector{X: -1, Y: 0, Z: 0}, color.RGBA64{10000, 20000, 30000, 65535}},
+		{"right", 2, 1, Vector{X: 1, Y: 0, Z: 0}, color.RGBA64{20000, 30000, 40000, 65535}},
+		{"up", 1, 0, Vector{X: 0, Y: -1, Z: 0}, color.RGBA64{30000, 40000, 50000, 65535}},
+		{"down", 1, 2, Vector{X: 0, Y: 1, Z: 0}, color.RGBA64{40000, 50000, 60000, 65535}},
+		{"back", 3, 1, Vector{X: 0, Y: 0, Z: 1}, color.RGBA64{50000, 55000, 60000, 65535}},
+		{"front", 1, 1, Vector{X: 0, Y: 0, Z: -1}, color.RGBA64{60000, 61000, 62000, 65535}},
 	}
 
 	atlas := image.NewRGBA64(image.Rect(5, 7, 13, 13))
@@ -152,11 +152,11 @@ func TestCubeMapInitAndReadRay(t *testing.T) {
 	}
 
 	cubeMap.Exposure = 2
-	if got := cubeMap.ReadRay(Ray{Dir: Vector{1, 0, 0}}); math.Abs(got.Red-float64(faces[1].color.R)/131070) > 1e-6 {
+	if got := cubeMap.ReadRay(Ray{Dir: Vector{X: 1, Y: 0, Z: 0}}); math.Abs(got.Red-float64(faces[1].color.R)/131070) > 1e-6 {
 		t.Fatalf("ReadRay() did not apply exposure: red = %v", got.Red)
 	}
 	cubeMap.Exposure = 0
-	if got := cubeMap.ReadRay(Ray{Dir: Vector{1, 1, 1}}); math.Abs(got.Red-float64(faces[1].color.R)/65535) > 1e-6 {
+	if got := cubeMap.ReadRay(Ray{Dir: Vector{X: 1, Y: 1, Z: 1}}); math.Abs(got.Red-float64(faces[1].color.R)/65535) > 1e-6 {
 		t.Fatalf("ReadRay() failed to clamp a cube-map edge: red = %v", got.Red)
 	}
 }
@@ -173,7 +173,7 @@ func TestCubeMapInitHandlesInvalidInput(t *testing.T) {
 			}
 		})
 	}
-	if got := (*CubeMap)(nil).ReadRay(Ray{Dir: Vector{1, 0, 0}}); *got != (ColorV{}) {
+	if got := (*CubeMap)(nil).ReadRay(Ray{Dir: Vector{X: 1, Y: 0, Z: 0}}); *got != (ColorV{}) {
 		t.Fatalf("ReadRay() on a nil map = %+v, want zero color", got)
 	}
 }
@@ -183,18 +183,18 @@ func TestInitBlobZonesAndInterpolation(t *testing.T) {
 	InitBlobZones()
 
 	blob := Blob{
-		Centers: []Point{{0, 0, 0}, {0, 0, 0}},
+		Centers: []Point{{X: 0, Y: 0, Z: 0}, {X: 0, Y: 0, Z: 0}},
 		Size:    2,
 	}
-	if got, want := blob.BlobInterpolation(Point{2, 0, 0}), (Vector{1, 0, 0}); got != want {
+	if got, want := blob.BlobInterpolation(Point{X: 2, Y: 0, Z: 0}), (Vector{X: 1, Y: 0, Z: 0}); got != want {
 		t.Fatalf("BlobInterpolation() = %+v, want %+v", got, want)
 	}
-	if got := blob.BlobInterpolation(Point{0, 0, 0}); got != (Vector{}) {
+	if got := blob.BlobInterpolation(Point{X: 0, Y: 0, Z: 0}); got != (Vector{}) {
 		t.Fatalf("BlobInterpolation() at a center = %+v, want zero vector", got)
 	}
 
-	hit, distance := (&Blob{Centers: []Point{{0, 0, 0}}, Size: 1}).isBlobIntersected(
-		Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}},
+	hit, distance := (&Blob{Centers: []Point{{X: 0, Y: 0, Z: 0}}, Size: 1}).isBlobIntersected(
+		Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}},
 		100,
 	)
 	if !hit || math.Abs(distance-4) > 1e-6 {
@@ -227,7 +227,7 @@ func TestNewSceneAndSceneStrings(t *testing.T) {
 			Specular: []float64{0.5, 0.5, 0.5},
 			Type:     "turbulence",
 		}},
-		"Blobs":  []map[string]any{{"Centers": []Point{{1, 2, 3}}, "Size": 2, "Material": 0}},
+		"Blobs":  []map[string]any{{"Centers": []Point{{X: 1, Y: 2, Z: 3}}, "Size": 2, "Material": 0}},
 		"Lights": []map[string]any{{"Position": []float64{4, 5, 6}, "Intensity": []float64{1, 2, 3}}},
 	}
 	configBytes, err := json.Marshal(config)
@@ -249,7 +249,7 @@ func TestNewSceneAndSceneStrings(t *testing.T) {
 	if scene.Blobs[0].invSizeSquare != 0.25 {
 		t.Fatalf("NewScene() blob inverse size square = %v, want 0.25", scene.Blobs[0].invSizeSquare)
 	}
-	if scene.Lights[0].Pos != (Point{4, 5, 6}) {
+	if scene.Lights[0].Pos != (Point{X: 4, Y: 5, Z: 6}) {
 		t.Fatalf("NewScene() light position = %+v, want (4, 5, 6)", scene.Lights[0].Pos)
 	}
 	if scene.CM.L == nil {
@@ -301,10 +301,10 @@ func TestBundledScenesLoad(t *testing.T) {
 				if scene.Materials[0].Type != "turbulence" {
 					t.Errorf("legacy numeric material type = %q, want turbulence", scene.Materials[0].Type)
 				}
-				if scene.Blobs[0].Centers[0] != (Point{160, 290, 320}) {
+				if scene.Blobs[0].Centers[0] != (Point{X: 160, Y: 290, Z: 320}) {
 					t.Errorf("legacy blob center = %+v, want (160, 290, 320)", scene.Blobs[0].Centers[0])
 				}
-				if scene.Lights[0].Pos != (Point{0, 240, -100}) {
+				if scene.Lights[0].Pos != (Point{X: 0, Y: 240, Z: -100}) {
 					t.Errorf("legacy light position = %+v, want (0, 240, -100)", scene.Lights[0].Pos)
 				}
 			}
@@ -469,8 +469,8 @@ func validScene() *Scene {
 			Bump:       0.2,
 			Type:       "turbulence",
 		}},
-		Spheres: []Sphere{{Pos: Point{1, 2, 3}, Size: 2, Material: 0}},
-		Blobs:   []Blob{{Centers: []Point{{1, 2, 3}}, Size: 2, Material: 0}},
+		Spheres: []Sphere{{Pos: Point{X: 1, Y: 2, Z: 3}, Size: 2, Material: 0}},
+		Blobs:   []Blob{{Centers: []Point{{X: 1, Y: 2, Z: 3}}, Size: 2, Material: 0}},
 		Lights:  []Light{{Position: []float64{4, 5, 6}, Intensity: []float64{1, 2, 3}}},
 	}
 }

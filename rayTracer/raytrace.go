@@ -28,7 +28,7 @@ func (s *Sphere) hitSphere(r Ray, t float64) (bool, float64) {
 	// NB : this is probably a naive solution
 	// that could cause precision problems
 	// but that will do it for now.
-	dist := s.Pos.Sub(Vector{r.Start.X, r.Start.Y, r.Start.Z})
+	dist := s.Pos.Sub(Vector{X: r.Start.X, Y: r.Start.Y, Z: r.Start.Z})
 	B := r.Dir.MulV(dist)
 	D := B*B - dist.MulV(dist) + float64(s.Size*s.Size)
 	if D < 0.0 {
@@ -60,7 +60,7 @@ func (p *Plane) hitPlane(r Ray, t float64) (bool, float64, Vector) {
 	if p.Pos != (Point{}) {
 		origin = p.Pos
 	} else if len(p.Position) == 3 {
-		origin = Point{p.Position[0], p.Position[1], p.Position[2]}
+		origin = Point{X: p.Position[0], Y: p.Position[1], Z: p.Position[2]}
 	}
 	normal := p.Normal
 	length := math.Sqrt(normal.MulV(normal))
@@ -72,7 +72,7 @@ func (p *Plane) hitPlane(r Ray, t float64) (bool, float64, Vector) {
 	if math.Abs(denominator) < 1e-9 {
 		return false, t, normal
 	}
-	difference := origin.Sub(Vector{r.Start.X, r.Start.Y, r.Start.Z})
+	difference := origin.Sub(Vector{X: r.Start.X, Y: r.Start.Y, Z: r.Start.Z})
 	distance := difference.MulV(normal) / denominator
 	if distance > 0.1 && distance < t {
 		return true, distance, normal
@@ -105,9 +105,9 @@ func (poly *Polygon) hitPolygon(r Ray, t float64) (bool, float64, Vector) {
 	ab := vertices[1].SubP(a)
 	ac := vertices[2].SubP(a)
 	normal := Vector{
-		ab.Y*ac.Z - ab.Z*ac.Y,
-		ab.Z*ac.X - ab.X*ac.Z,
-		ab.X*ac.Y - ab.Y*ac.X,
+		X: ab.Y*ac.Z - ab.Z*ac.Y,
+		Y: ab.Z*ac.X - ab.X*ac.Z,
+		Z: ab.X*ac.Y - ab.Y*ac.X,
 	}
 	if poly.Normal.MulV(poly.Normal) > 0 {
 		normal = poly.Normal
@@ -121,7 +121,7 @@ func (poly *Polygon) hitPolygon(r Ray, t float64) (bool, float64, Vector) {
 	if math.Abs(denominator) < 1e-9 {
 		return false, t, normal
 	}
-	distance := a.Sub(Vector{r.Start.X, r.Start.Y, r.Start.Z}).MulV(normal) / denominator
+	distance := a.Sub(Vector{X: r.Start.X, Y: r.Start.Y, Z: r.Start.Z}).MulV(normal) / denominator
 	if distance <= 0.1 || distance >= t {
 		return false, t, normal
 	}
@@ -141,14 +141,14 @@ func (poly *Polygon) hitPolygon(r Ray, t float64) (bool, float64, Vector) {
 		var edge, hp Vector
 		switch maxAxis {
 		case 0:
-			edge = Vector{vertices[j].Z - vertices[i].Z, vertices[j].Y - vertices[i].Y, 0}
-			hp = Vector{hit.Z - vertices[i].Z, hit.Y - vertices[i].Y, 0}
+			edge = Vector{X: vertices[j].Z - vertices[i].Z, Y: vertices[j].Y - vertices[i].Y, Z: 0}
+			hp = Vector{X: hit.Z - vertices[i].Z, Y: hit.Y - vertices[i].Y, Z: 0}
 		case 1:
-			edge = Vector{vertices[j].X - vertices[i].X, vertices[j].Z - vertices[i].Z, 0}
-			hp = Vector{hit.X - vertices[i].X, hit.Z - vertices[i].Z, 0}
+			edge = Vector{X: vertices[j].X - vertices[i].X, Y: vertices[j].Z - vertices[i].Z, Z: 0}
+			hp = Vector{X: hit.X - vertices[i].X, Y: hit.Z - vertices[i].Z, Z: 0}
 		default:
-			edge = Vector{vertices[j].X - vertices[i].X, vertices[j].Y - vertices[i].Y, 0}
-			hp = Vector{hit.X - vertices[i].X, hit.Y - vertices[i].Y, 0}
+			edge = Vector{X: vertices[j].X - vertices[i].X, Y: vertices[j].Y - vertices[i].Y, Z: 0}
+			hp = Vector{X: hit.X - vertices[i].X, Y: hit.Y - vertices[i].Y, Z: 0}
 		}
 		if edge.X*hp.Y-edge.Y*hp.X < 0 {
 			inside = false
@@ -185,7 +185,7 @@ func addRay(viewRay Ray, s *Scene) ColorV {
 }
 
 func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
-	output := ColorV{0.0, 0.0, 0.0}
+	output := ColorV{Red: 0.0, Green: 0.0, Blue: 0.0}
 	coef := 1.0
 
 	for coef > 0.0 && level < 10 {
@@ -251,7 +251,7 @@ func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
 		var currentMat Material
 		if currentBlob != -1 {
 			// ptHitPoint =
-			normal = s.Blobs[currentBlob].BlobInterpolation(Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z})
+			normal = s.Blobs[currentBlob].BlobInterpolation(Point{X: ptHitPoint.X, Y: ptHitPoint.Y, Z: ptHitPoint.Z})
 			temp := normal.MulV(normal)
 			if temp == 0.0 {
 				break
@@ -264,7 +264,7 @@ func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
 			// ptHitPoint = viewRay.Start.Add(viewRay.Dir.MulC(t))
 			tmP := s.Spheres[currentSphere].Pos
 
-			normal = ptHitPoint.Sub(Vector{tmP.X, tmP.Y, tmP.Z})
+			normal = ptHitPoint.Sub(Vector{X: tmP.X, Y: tmP.Y, Z: tmP.Z})
 			temp := normal.MulV(normal)
 			if temp == 0.0 {
 				break
@@ -316,11 +316,11 @@ func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
 		}
 
 		var lightRay Ray
-		lightRay.Start = Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z}
+		lightRay.Start = Point{X: ptHitPoint.X, Y: ptHitPoint.Y, Z: ptHitPoint.Z}
 
 		for j := range s.Lights {
 			currentLight := s.Lights[j]
-			lightRay.Dir = currentLight.Pos.Sub(Vector{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z})
+			lightRay.Dir = currentLight.Pos.Sub(Vector{X: ptHitPoint.X, Y: ptHitPoint.Y, Z: ptHitPoint.Z})
 			fLightProjection := lightRay.Dir.MulV(normal)
 
 			if fLightProjection <= 0.0 {
@@ -424,7 +424,7 @@ func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
 		if currentMat.Transparency > 0 && reflection < 1 {
 			direction, ok := refract(viewRay.Dir, normal, currentMat.RefractiveIndex)
 			if ok {
-				transmitted := Ray{Start: Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z}, Dir: direction}
+				transmitted := Ray{Start: Point{X: ptHitPoint.X, Y: ptHitPoint.Y, Z: ptHitPoint.Z}, Dir: direction}
 				weight := coef * currentMat.Transparency * (1 - reflection)
 				output.AddEq(addRayFromDepth(transmitted, s, level+1).MulC(weight))
 			} else {
@@ -435,7 +435,7 @@ func addRayFromDepth(viewRay Ray, s *Scene, level int) ColorV {
 		// We iterate on the next reflection
 		coef *= reflection
 		reflect := 2.0 * viewRay.Dir.MulV(normal)
-		viewRay.Start = Point{ptHitPoint.X, ptHitPoint.Y, ptHitPoint.Z}
+		viewRay.Start = Point{X: ptHitPoint.X, Y: ptHitPoint.Y, Z: ptHitPoint.Z}
 		viewRay.Dir = viewRay.Dir.Sub(normal.MulC(reflect))
 
 		level++
@@ -458,7 +458,7 @@ func AutoExposure(s *Scene) float64 {
 	mediumPointWeight := 1.0 / (accumulationSize * accumulationSize)
 	for y := 0; float64(y) < accumulationSize; y++ {
 		for x := 0; float64(x) < accumulationSize; x++ {
-			viewRay := Ray{Point{float64(x) * scale, float64(y) * scale, -1000}, Vector{0, 0, 1}}
+			viewRay := Ray{Point{X: float64(x) * scale, Y: float64(y) * scale, Z: -1000}, Vector{X: 0, Y: 0, Z: 1}}
 			currentColor := addRay(viewRay, s)
 			luminance := 0.2126*currentColor.Red + 0.715160*currentColor.Green + 0.072169*currentColor.Blue
 			mediumPoint = mediumPoint + mediumPointWeight*(luminance*luminance)
@@ -482,11 +482,11 @@ func DrawWorker(s *Scene, img *image.RGBA64, rect chan image.Rectangle, quit cha
 
 				// red, green, blue := 0.0,0.0,0.0;
 
-				output := ColorV{0.0, 0.0, 0.0}
+				output := ColorV{Red: 0.0, Green: 0.0, Blue: 0.0}
 				for fragmentx := float64(x); fragmentx < float64(x)+1.0; fragmentx += 0.5 {
 					for fragmenty := float64(y); fragmenty < float64(y)+1.0; fragmenty += 0.5 {
 						sampleRatio := 0.25
-						viewRay := Ray{Point{fragmentx, fragmenty, -2000.0}, Vector{0.0, 0.0, 1.0}}
+						viewRay := Ray{Point{X: fragmentx, Y: fragmenty, Z: -2000.0}, Vector{X: 0.0, Y: 0.0, Z: 1.0}}
 						temp := addRay(viewRay, s)
 						// pseudo photo exposure
 

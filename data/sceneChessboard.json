@@ -1,6 +1,6 @@
 {
   "Name": "ChessboardRefracted",
-  "Image": { "Width": 640, "Height": 480 },
+  "Image": { "Width": 3440, "Height": 1440 },
   "Materials": [
     {
       "Type": "checker",
@@ -46,9 +46,10 @@
     }
   ],
   "Spheres": [
-    { "Center": [180, 322.54, 0], "Size": 75, "Material": 1 },
-    { "Center": [330, 249.86, 160], "Size": 55, "Material": 2 },
-    { "Center": [90, 257.68, 180], "Size": 38, "Material": 3 }
+    { "Center": [180, 322.54, 0], "Size": 75, "Material": 3 },
+    { "Center": [330, 249.86, 160], "Size": 55, "Material": 1 },
+    { "Center": [430, 249.86, 160], "Size": 55, "Material": 1 },
+    { "Center": [90, 257.68, 180], "Size": 38, "Material": 2 }
   ],
   "Polygons": [
     {

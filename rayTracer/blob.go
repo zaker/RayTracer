@@ -7,7 +7,7 @@ import (
 )
 
 type Poly struct {
-	a, b, c, fDistance, fDeltaFInvSquare float64
+	a, b, c, fDistance float64
 }
 
 type polynoms []*Poly

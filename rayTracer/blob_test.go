@@ -8,7 +8,7 @@ import (
 )
 
 func TestBlobIntersection(t *testing.T) {
-	blob := Blob{Centers: []Point{{0, 0, 0}}, Size: 1}
+	blob := Blob{Centers: []Point{{X: 0, Y: 0, Z: 0}}, Size: 1}
 	tests := []struct {
 		name         string
 		ray          Ray
@@ -16,13 +16,13 @@ func TestBlobIntersection(t *testing.T) {
 		wantHit      bool
 		wantDistance float64
 	}{
-		{"front surface", Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}}, 100, true, 4},
-		{"back surface", Ray{Start: Point{0, 0, 5}, Dir: Vector{0, 0, -1}}, 100, true, 4},
-		{"inside exit", Ray{Dir: Vector{0, 0, 1}}, 100, true, 1},
-		{"miss", Ray{Start: Point{4, 0, -5}, Dir: Vector{0, 0, 1}}, 100, false, 100},
-		{"closer object", Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}}, 3, false, 3},
-		{"scaled direction", Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 2}}, 100, true, 2},
-		{"zero direction", Ray{Start: Point{0, 0, -5}}, 100, false, 100},
+		{"front surface", Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}, 100, true, 4},
+		{"back surface", Ray{Start: Point{X: 0, Y: 0, Z: 5}, Dir: Vector{X: 0, Y: 0, Z: -1}}, 100, true, 4},
+		{"inside exit", Ray{Dir: Vector{X: 0, Y: 0, Z: 1}}, 100, true, 1},
+		{"miss", Ray{Start: Point{X: 4, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}, 100, false, 100},
+		{"closer object", Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}, 3, false, 3},
+		{"scaled direction", Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 2}}, 100, true, 2},
+		{"zero direction", Ray{Start: Point{X: 0, Y: 0, Z: -5}}, 100, false, 100},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -35,10 +35,10 @@ func TestBlobIntersection(t *testing.T) {
 }
 
 func TestBlobIntersectionMultipleCenters(t *testing.T) {
-	ray := Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	for _, centers := range [][]Point{
-		{{0, 0, 0}, {0, 0, 10}},
-		{{0, 0, 10}, {0, 0, 0}},
+		{{X: 0, Y: 0, Z: 0}, {X: 0, Y: 0, Z: 10}},
+		{{X: 0, Y: 0, Z: 10}, {X: 0, Y: 0, Z: 0}},
 	} {
 		blob := Blob{Centers: centers, Size: 1}
 		hit, distance := blob.isBlobIntersected(ray, 100)
@@ -46,7 +46,7 @@ func TestBlobIntersectionMultipleCenters(t *testing.T) {
 			t.Fatalf("centers %v: intersection = (%v, %v), want nearest surface at 4", centers, hit, distance)
 		}
 	}
-	blob := Blob{Centers: []Point{{0, 0, 0}, {0, 0, 0}}, Size: 1}
+	blob := Blob{Centers: []Point{{X: 0, Y: 0, Z: 0}, {X: 0, Y: 0, Z: 0}}, Size: 1}
 	hit, distance := blob.isBlobIntersected(ray, 100)
 	want := 5 - math.Sqrt(2)
 	if !hit || math.Abs(distance-want) > 1e-4 {
@@ -60,13 +60,13 @@ func TestSphereInFrontOfBlob(t *testing.T) {
 			{Color: ColorV{Red: 1}, Specular: []float64{0, 0, 0}},
 			{Color: ColorV{Green: 1}, Specular: []float64{0, 0, 0}},
 		},
-		Spheres: []Sphere{{Pos: Point{0, 0, -3}, Size: 1, Material: 0}},
-		Blobs:   []Blob{{Centers: []Point{{0, 0, 0}}, Size: 1, Material: 1}},
+		Spheres: []Sphere{{Pos: Point{X: 0, Y: 0, Z: -3}, Size: 1, Material: 0}},
+		Blobs:   []Blob{{Centers: []Point{{X: 0, Y: 0, Z: 0}}, Size: 1, Material: 1}},
 		Lights: []Light{{
-			Pos: Point{0, 0, -5}, Color: ColorV{1, 1, 1}, Intensity: []float64{1, 1, 1},
+			Pos: Point{X: 0, Y: 0, Z: -5}, Color: ColorV{Red: 1, Green: 1, Blue: 1}, Intensity: []float64{1, 1, 1},
 		}},
 	}
-	ray := Ray{Start: Point{0, 0, -5}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 0, Y: 0, Z: -5}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	got := addRay(ray, scene)
 	sphereOnly := *scene
 	sphereOnly.Blobs = nil
@@ -81,7 +81,7 @@ func TestStormBlobIsVisible(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ray := Ray{Start: Point{320, 320, -2000}, Dir: Vector{0, 0, 1}}
+	ray := Ray{Start: Point{X: 320, Y: 320, Z: -2000}, Dir: Vector{X: 0, Y: 0, Z: 1}}
 	hit, distance := scene.Blobs[0].isBlobIntersected(ray, math.Inf(1))
 	if !hit || distance <= 2000 || distance >= 2360 {
 		t.Fatalf("storm blob front intersection = (%v, %v), want distance in (2000, 2360)", hit, distance)
